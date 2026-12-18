@@ -145,6 +145,11 @@ if (command === "version") {
     }
     process.stdout.write(JSON.stringify({
         app_stripe_api_token: { sensitive: true, type: "string", value: "sk_test_do-not-print" },
+        app_stripe_webhook_url: {
+            sensitive: true,
+            type: "string",
+            value: process.env.MILLER_FAKE_WEBHOOK ?? "https://api.example.test/payments/stripe/webhook-receiver"
+        },
         app_stripe_webhook_verification_key: { sensitive: true, type: "string", value: "whsec_do-not-print" },
         stripe_product_catalog: {
             sensitive: false,
@@ -398,6 +403,64 @@ describe("Miller CLI", () => {
             expect(infrastructure[0]?.outputs).toBe("available");
         } finally {
             await rm(fixture.root, { recursive: true, force: true });
+        }
+    });
+
+    it("checks both planned and applied production Stripe webhook routing without printing URLs", async () => {
+        const { root, executableDirectory } = await createSetupFixture();
+        try {
+            const directory = path.join(root, "infrastructure/production");
+            await writeFile(
+                path.join(directory, "dokku-app/terraform.tfvars"),
+                [
+                    'frontend_app_api_base_path = "https://api.example.test/"',
+                    'app_stripe_access_token = "sk_live_do-not-print"',
+                    'app_stripe_webhook_verification_key = "whsec_do-not-print"',
+                    `app_stripe_product_catalog_json = '${JSON.stringify({ starter: { priceId: "price_123" } })}'`,
+                ].join("\n"),
+            );
+            const input = path.join(directory, "stripe-prod/terraform.tfvars");
+            const wrongUrl =
+                "https://wrong.example.test/payments/stripe/webhook-receiver";
+            const report = (
+                environment: Record<string, string>,
+                ...args: string[]
+            ) => {
+                const { result, stdout } = runFixtureCli(
+                    root,
+                    executableDirectory,
+                    environment,
+                    "report",
+                    "--profile",
+                    "production",
+                    ...args,
+                );
+                expect(stdout).not.toContain("wrong.example.test");
+                expect(stdout).not.toContain("do-not-print");
+                return result;
+            };
+            await writeFile(input, `app_stripe_webhook_url = "${wrongUrl}"`);
+            expect(report({})).toMatchObject({
+                summary: { status: "attention" },
+                infrastructure: [{ stripeWebhook: "input-mismatch" }],
+                recommendations: [{ id: "billing.webhook" }],
+            });
+            await writeFile(
+                input,
+                'app_stripe_webhook_url = "https://api.example.test/payments/stripe/webhook-receiver"',
+            );
+            expect(
+                report({ MILLER_FAKE_WEBHOOK: wrongUrl }, "--deep"),
+            ).toMatchObject({
+                summary: { status: "attention" },
+                infrastructure: [{ stripeWebhook: "output-mismatch" }],
+            });
+            expect(report({}, "--deep")).toMatchObject({
+                summary: { status: "ready" },
+                infrastructure: [{ stripeWebhook: "matched" }],
+            });
+        } finally {
+            await rm(root, { recursive: true, force: true });
         }
     });
 

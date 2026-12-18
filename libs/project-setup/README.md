@@ -79,6 +79,10 @@ The stable top-level fields are:
   destination and keys, optional automation input names, its official source URL, and any
   callback or webhook URL to register.
 
+Production billing checks that `app_stripe_webhook_url` targets the webhook receiver
+under `frontend_app_api_base_path`. The deep report also compares the applied Terraform
+output with the configured URL. This check does not contact Stripe or test delivery.
+
 Only key names, relative paths, statuses, and commands are reported. Environment values,
 Terraform variables, state, and outputs are never included. `miller.config.json` owns the
 service inventory, so adding or removing supported services changes the report declaratively.

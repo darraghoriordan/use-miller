@@ -16,6 +16,7 @@ import type {
     SetupProfile,
 } from "./miller-types.js";
 import { readTerraformOutputs } from "./terraform-runner.js";
+import { stripeWebhookUrl } from "./stripe-webhook.js";
 
 interface EnvironmentRequirement {
     application?: "backend" | "frontend";
@@ -119,14 +120,18 @@ const capabilityDefinitions: Record<Capability, CapabilityDefinition> = {
     ai: { requirements: [], services: [] },
 };
 
+function deploymentVariables(config: MillerConfig): string {
+    const directory =
+        config.infrastructure?.profiles.production.environment ??
+        "infrastructure/production/dokku-app";
+    return path.join(directory, "terraform.tfvars");
+}
+
 function productionRequirements(
     config: MillerConfig,
     capability: Capability,
 ): EnvironmentRequirement[] {
-    const relativePath = `${
-        config.infrastructure?.profiles.production.environment ??
-        "infrastructure/production/dokku-app"
-    }/terraform.tfvars`;
+    const relativePath = deploymentVariables(config);
     const keys: Record<Capability, string[]> = {
         auth: [
             "app_better_auth_secret",
@@ -336,13 +341,38 @@ async function infrastructureReport(
         path.join(projectPath, ".terraform"),
     );
     let outputs: InfrastructureReport["outputs"] = "not-checked";
+    let appliedWebhook: unknown;
     if (isDeep) {
         try {
             const values = await readTerraformOutputs(projectPath);
+            appliedWebhook = values.app_stripe_webhook_url?.value;
             outputs =
                 Object.keys(values).length > 0 ? "available" : "unavailable";
         } catch {
             outputs = "unavailable";
+        }
+    }
+    let stripeWebhook: InfrastructureReport["stripeWebhook"];
+    if (
+        profile === "production" &&
+        capability === "billing" &&
+        isVariablesPresent
+    ) {
+        const app = await readEnvironmentFile(
+            path.join(root, deploymentVariables(config)),
+        );
+        const api = app.get("frontend_app_api_base_path");
+        const input = (await readEnvironmentFile(variablesPath)).get(
+            "app_stripe_webhook_url",
+        );
+        if (!api || !input) {
+            stripeWebhook = "missing";
+        } else if (input !== stripeWebhookUrl(api)) {
+            stripeWebhook = "input-mismatch";
+        } else if (outputs === "available" && appliedWebhook !== input) {
+            stripeWebhook = "output-mismatch";
+        } else if (outputs !== "unavailable") {
+            stripeWebhook = "matched";
         }
     }
     return {
@@ -350,7 +380,9 @@ async function infrastructureReport(
         profile,
         path: relativePath,
         status:
-            !(await fileExists(projectPath)) || !isVariablesPresent
+            !(await fileExists(projectPath)) ||
+            !isVariablesPresent ||
+            (stripeWebhook && stripeWebhook !== "matched")
                 ? "unconfigured"
                 : isDeep && outputs === "unavailable"
                   ? "unknown"
@@ -358,6 +390,7 @@ async function infrastructureReport(
         variables: isVariablesPresent ? "configured" : "missing",
         initialized: isInitialized,
         outputs,
+        stripeWebhook,
     };
 }
 
@@ -516,9 +549,23 @@ function recommendations(
             values.push({
                 id: "configure.auth",
                 severity: "error",
-                message: "Generate and synchronize the self-hosted auth configuration.",
+                message:
+                    "Generate and synchronize the self-hosted auth configuration.",
                 command: `pnpm run mill -- setup --profile ${profile} --only auth --apply --yes`,
                 mutates: "local",
+            });
+        } else if (
+            capability.infrastructure?.stripeWebhook &&
+            capability.infrastructure.stripeWebhook !== "matched"
+        ) {
+            values.push({
+                id: "billing.webhook",
+                severity: "error",
+                message:
+                    "Check app_stripe_webhook_url against frontend_app_api_base_path plus /payments/stripe/webhook-receiver. Review the production Stripe Terraform plan and verify the applied URL.",
+                command:
+                    "pnpm run mill -- report --profile production --deep --json",
+                mutates: "none",
             });
         } else if (
             capability.id === "billing" &&

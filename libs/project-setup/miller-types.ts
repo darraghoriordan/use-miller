@@ -92,6 +92,7 @@ export interface InfrastructureReport {
     variables: "configured" | "missing";
     initialized: boolean;
     outputs: "available" | "unavailable" | "not-checked";
+    stripeWebhook?: "matched" | "input-mismatch" | "output-mismatch" | "missing";
 }
 
 export interface CapabilityReport {

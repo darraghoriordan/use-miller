@@ -2,6 +2,7 @@ import { randomBytes } from "node:crypto";
 import { access } from "node:fs/promises";
 import path from "node:path";
 import { credentialInstructions } from "./credential-instructions.js";
+import { stripeWebhookUrl } from "./stripe-webhook.js";
 import {
     applyFilePlan,
     planEnvironmentFile,
@@ -117,7 +118,13 @@ function terraformInputValues(
             "MILLER_STRIPE_ACCESS_TOKEN",
             existing.get("app_stripe_api_token"),
         ),
-        app_stripe_webhook_url: `${requiredSetupEnvironment(options, "MILLER_BACKEND_BASE_URL", backendBaseUrl)}/payments/stripe/webhook-receiver`,
+        app_stripe_webhook_url: stripeWebhookUrl(
+            requiredSetupEnvironment(
+                options,
+                "MILLER_BACKEND_BASE_URL",
+                backendBaseUrl,
+            ),
+        ),
         app_stripe_customer_portal_privacy_url: `${requiredSetupEnvironment(options, "MILLER_FRONTEND_BASE_URL", frontendBaseUrl)}/privacy`,
         app_stripe_customer_portal_header: `${config.project.name} Billing`,
         app_stripe_customer_portal_terms_conditions_url: `${requiredSetupEnvironment(options, "MILLER_FRONTEND_BASE_URL", frontendBaseUrl)}/terms`,

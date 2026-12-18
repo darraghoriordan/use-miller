@@ -1,5 +1,6 @@
 import path from "node:path";
 import { readEnvironmentFile } from "./environment-files.js";
+import { stripeWebhookUrl } from "./stripe-webhook.js";
 import type {
     CredentialInstruction,
     MillerConfig,
@@ -165,7 +166,9 @@ export async function credentialInstructions(options: {
                     sourceUrl: stripeWebhooksUrl,
                     instructions:
                         "Copy the test webhook endpoint signing secret (whsec_...). Production Terraform creates its webhook and captures the secret automatically.",
-                    relatedUrl: `${process.env.MILLER_BACKEND_BASE_URL ?? "http://localhost:34522"}/payments/stripe/webhook-receiver`,
+                    relatedUrl: stripeWebhookUrl(
+                        process.env.MILLER_BACKEND_BASE_URL ?? "http://localhost:34522",
+                    ),
                 });
             }
         }
