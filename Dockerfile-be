@@ -24,6 +24,8 @@ RUN pnpm install --offline
 FROM with_all_deps AS builder
 RUN pnpm --filter='*backend-api' build
 RUN pnpm --filter='*backend-api' deploy pruned --prod
+# CI overrides this stage with an empty named context. Dokku mounts the course files.
+FROM builder AS course-files
 # get the latest code files via HTTPS using GitHub token
 RUN mkdir -p /app/code-repos
 WORKDIR /app/code-repos
@@ -53,7 +55,7 @@ RUN addgroup --system --gid 1001 app
 RUN adduser --system --uid 1001 app
 USER app
 
-COPY --chown=app:app --from=builder /app/code-repos /app/code-repos
+COPY --chown=app:app --from=course-files /app/code-repos /app/code-repos
 COPY --chown=app:app --from=builder /app/apps/backend/dist/src src
 COPY --chown=app:app --from=builder /app/apps/backend/package.json package.json
 COPY --chown=app:app --from=builder /app/apps/backend/app.json app.json

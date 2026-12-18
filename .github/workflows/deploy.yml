@@ -1,0 +1,86 @@
+name: Deploy to Dokku
+
+on:
+    push:
+        branches: [main]
+    workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+    group: production
+    cancel-in-progress: false
+
+jobs:
+    build:
+        if: github.ref == 'refs/heads/main'
+        runs-on: ubuntu-latest
+        timeout-minutes: 45
+        permissions:
+            contents: read
+            packages: write
+        outputs:
+            backend: ${{ steps.images.outputs.backend }}
+            frontend: ${{ steps.images.outputs.frontend }}
+        steps:
+            - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8 # v6
+              with:
+                  persist-credentials: false
+            - name: Publish by commit and capture immutable digests
+              id: images
+              shell: bash
+              env:
+                  GH_TOKEN: ${{ github.token }}
+              run: |
+                  set -euo pipefail
+                  printf '%s' "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+                  docker buildx create --use --driver docker-container --driver-opt memory=5g,memory-swap=5g
+                  publish() {
+                      local app=$1 file=$2 output=$3
+                      shift 3
+                      docker buildx build --platform linux/amd64 --push -f "$file" \
+                          --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
+                          --label "org.opencontainers.image.revision=$GITHUB_SHA" \
+                          --label "com.dokku.app-name=$app" --label com.dokku.builder-type=dockerfile \
+                          --label com.dokku.image-stage=release --label dokku= \
+                          -t "ghcr.io/$GITHUB_REPOSITORY_OWNER/$app:sha-$GITHUB_SHA-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" \
+                          --metadata-file "$RUNNER_TEMP/$output.json" "$@" .
+                      digest=$(jq -er '."containerimage.digest"' "$RUNNER_TEMP/$output.json")
+                      [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]
+                      echo "$output=$digest" >> "$GITHUB_OUTPUT"
+                  }
+                  # Dokku mounts private course material read-only outside the registry image.
+                  mkdir -p "$RUNNER_TEMP/empty/app/code-repos"
+                  publish use-miller Dockerfile-be backend --build-context "course-files=$RUNNER_TEMP/empty"
+                  publish use-miller-frontend Dockerfile-fe frontend
+
+    deploy:
+        needs: build
+        runs-on: ubuntu-latest
+        timeout-minutes: 40
+        permissions:
+            packages: read
+        steps:
+            - name: Pull exact images under the shared production lock
+              shell: bash
+              env:
+                  MODE: ${{ (github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[verify only]')) && 'verify' || 'release' }}
+                  BACKEND: ${{ needs.build.outputs.backend }}
+                  FRONTEND: ${{ needs.build.outputs.frontend }}
+                  GH_TOKEN: ${{ github.token }}
+                  HOST: ${{ secrets.DOKKU_RELEASE_HOST }}
+                  HOST_KEY: ${{ secrets.DOKKU_RELEASE_HOST_KEY }}
+                  SSH_KEY: ${{ secrets.DOKKU_RELEASE_KEY }}
+              run: |
+                  set -euo pipefail
+                  umask 077
+                  printf '%s\n' "$SSH_KEY" > "$RUNNER_TEMP/deploy_key"
+                  printf '%s\n' "$HOST_KEY" > "$RUNNER_TEMP/known_hosts"
+                  deploy() {
+                      printf '%s' "$GH_TOKEN" | ssh -T -i "$RUNNER_TEMP/deploy_key" \
+                          -o BatchMode=yes -o StrictHostKeyChecking=yes -o IdentitiesOnly=yes \
+                          -o UserKnownHostsFile="$RUNNER_TEMP/known_hosts" "root@$HOST" \
+                          "$MODE $1 $2 $GITHUB_SHA"
+                  }
+                  deploy use-miller "$BACKEND"
+                  deploy use-miller-frontend "$FRONTEND"
