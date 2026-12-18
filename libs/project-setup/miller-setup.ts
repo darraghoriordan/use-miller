@@ -189,15 +189,13 @@ async function doctor(
     isDeep: boolean,
 ): Promise<CheckResult[]> {
     const checks: CheckResult[] = [];
-    const nodeMajor = Number.parseInt(
-        process.versions.node.split(".")[0] ?? "0",
-        10,
-    );
+    const [nodeMajor, nodeMinor] = process.versions.node.split(".").map(Number);
+    const isSupportedNode = nodeMajor === 24 && nodeMinor >= 11;
     checks.push({
         id: "runtime.node",
-        status: nodeMajor === 24 ? "pass" : "warn",
+        status: isSupportedNode ? "pass" : "warn",
         message: `Running Node.js ${process.versions.node}; the project baseline is ${config.runtime.node}.`,
-        fix: nodeMajor === 24 ? undefined : "Switch to Node.js 24.",
+        fix: isSupportedNode ? undefined : "Switch to Node.js 24.11 or later in the 24.x line.",
     });
 
     for (const [id, relativePath] of Object.entries({

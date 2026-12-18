@@ -2,7 +2,7 @@ import { CoreConfigurationService } from "@darraghor/nest-backend-libs";
 import { Injectable } from "@nestjs/common";
 import { CourseFilesConfigurationService } from "../config/CourseFilesConfigurationService.js";
 import { CourseMetaDto } from "../dtos/CourseMetaDto.js";
-import { ProductMeta } from "./ProductMeta";
+import { ProductMeta } from "./ProductMeta.js";
 
 @Injectable()
 export class CoursesMetaService {

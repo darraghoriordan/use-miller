@@ -31,6 +31,10 @@ export const createCoreConfig = (config: ConfigService): CoreModuleOptions => ({
     shouldGenerateSwagger: config.get<string>("GENERATE_SWAGGER") === "true",
     shouldAutomaticallyInstallApiModels:
         config.get<string>("AUTO_INSTALL_API_MODELS") === "true",
+    apiClient: {
+        output: "dist/api-client",
+        packageName: "@use-miller/api-client",
+    },
     shouldUseNestCors: config.get<string>("ENABLE_NEST_CORS") === "true",
     globalPrefix: config.get<string>("APP_GLOBAL_PREFIX"),
     helmetOptions: {

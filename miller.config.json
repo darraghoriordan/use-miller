@@ -6,7 +6,7 @@
         "slug": "use-miller"
     },
     "runtime": {
-        "node": "24.x",
+        "node": ">=24.11.0 <25",
         "packageManager": "pnpm@11.17.0"
     },
     "applications": {

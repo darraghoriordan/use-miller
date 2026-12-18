@@ -34,7 +34,7 @@ an enabled capability can still be missing application configuration or provider
 
 ## Structure
 
-- `apps/backend`: NestJS 11, TypeORM, PostgreSQL, Better Auth, Stripe, BullMQ.
+- `apps/backend`: NestJS 12, TypeORM 1, PostgreSQL, Better Auth, Stripe, BullMQ 6.
 - `apps/frontend`: Next.js 16, React 19, Tailwind CSS 4, React Query.
 - `apps/backend-e2e`: API end-to-end tests.
 - `libs/project-setup`: the `mill` CLI and its tests.

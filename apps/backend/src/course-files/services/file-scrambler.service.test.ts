@@ -1,7 +1,7 @@
 // a test for file-scrambler.service.ts
 //
 
-import { FileScramblerService } from "./file-scrambler.service";
+import { FileScramblerService } from "./file-scrambler.service.js";
 
 describe("FileScramblerService", () => {
     const service = new FileScramblerService();

@@ -6,7 +6,7 @@ that coding agents and humans can operate together.
 
 ## What it includes
 
-- NestJS 11 API and Next.js 16 frontend in a pnpm workspace
+- NestJS 12 API and Next.js 16 frontend in a pnpm workspace
 - PostgreSQL persistence and TypeORM migrations
 - Self-hosted Better Auth with email/password, optional Google login, bearer tokens, and
   administration features

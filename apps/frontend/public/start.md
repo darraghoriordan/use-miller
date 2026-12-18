@@ -35,7 +35,7 @@ confirm them.
 
 ## 2. Check prerequisites
 
-Check for Node.js 24, pnpm 11, Docker, and Git. Explain any missing prerequisite and help the
+Check for Node.js 24.11+ (24.x), pnpm 11, Docker, and Git. Explain any missing prerequisite and help the
 user install it before continuing. Do not alter an existing project directory.
 
 ## 3. Create the project

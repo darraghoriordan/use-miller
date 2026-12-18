@@ -19,7 +19,7 @@ directory before creating files, and do not overwrite an existing path.
 
 ## Create
 
-Check for Node.js 24, pnpm 11, Docker, and Git. Then run the installer with concrete values:
+Check for Node.js 24.11+ (24.x), pnpm 11, Docker, and Git. Then run the installer with concrete values:
 
 ```bash
 pnpm create miller@latest <slug> --name "<application name>" --slug <slug> --yes --json

@@ -48,7 +48,7 @@ import { auth } from "./auth/auth.js";
             },
         }),
 
-        DatabaseModule,
+        DatabaseModule.forRoot(),
 
         AuthModule.forRoot({
             auth,

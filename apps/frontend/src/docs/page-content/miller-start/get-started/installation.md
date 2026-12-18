@@ -6,7 +6,7 @@ order: 20
 
 ## Requirements
 
-- Node.js 24
+- Node.js 24.11+ (24.x)
 - pnpm 11
 - Docker Desktop or Docker Engine with Compose
 - Terraform only when provisioning Stripe or the example production infrastructure

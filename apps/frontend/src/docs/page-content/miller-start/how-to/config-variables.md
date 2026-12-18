@@ -22,9 +22,9 @@ These are used to configure the connection to the Postgres database LOCALLY. Dok
 
 ### AUTO_INSTALL_API_MODELS
 
-This is a boolean value that determines whether the backend should automatically run `client:generate` on startup. This is useful for development some times, but it is slow. It should be set to `false` in production.
+When both this flag and `GENERATE_SWAGGER` are enabled, the backend generates a standalone API client in `apps/backend/dist/api-client` on startup. Keep this flag off in production.
 
-e.g. if you're working on a feature and have the BE set to --watch and aut_install_api_models=true. The api client for FE will be built automatically if you change the BE.
+To refresh the OpenAPI types used by Miller, run `pnpm --dir apps/frontend run gen:api` and `pnpm --dir apps/backend-e2e run gen:api` after the backend writes its Swagger document.
 
 ### APP_MODULE_ENTITY_PATH and CORE_MODULE_ENTITY_PATH
 

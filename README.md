@@ -31,7 +31,7 @@ development and operations.
 
 ## Quick start
 
-Requirements: Node.js 24, pnpm 11, Docker, Google OAuth credentials, and a Stripe account
+Requirements: Node.js 24.11+ (24.x), pnpm 11, Docker, Google OAuth credentials, and a Stripe account
 when billing is enabled. Authentication is self-hosted in the NestJS API; Google is the
 only sign-in provider.
 
